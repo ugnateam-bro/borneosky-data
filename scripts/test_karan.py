@@ -100,7 +100,7 @@ def test_the_file_says_whose_reading_it_is():
     assert out["newest_published_utc"] == out["source_changed_utc"] == "2026-12-12T00:00:00Z"
     assert set(out) == {"schema", "provider", "name", "source_url", "generated_utc", "checked_utc", "source_changed_utc",
                         "newest_published_utc", "counts", "credit", "notices"}
-    assert set(out["counts"]) == {"entries", "notices", "skipped", "dropped_places", "duplicates"}
+    assert set(out["counts"]) == {"entries", "notices", "skipped", "dropped_places", "duplicates", "cleaned_places"}
 
 
 def test_places_of_one_district_with_the_same_times_become_one_notice():
@@ -162,6 +162,20 @@ def test_garbled_places_are_left_out_and_counted():
     n = store.objs[karan.OUT_KEY]["notices"][0]
     assert n["places"] == "KG REAL"
     assert res["counts"]["dropped_places"] == 3
+
+
+def test_a_misread_number_after_a_village_is_cut_off_but_real_numbers_stay():
+    # "Kampung Timbua 1 & 2" is read as "182", "1, 2 & 3" as "14283": the village is right, the number is not.
+    names = ["KAMPUNG TIMBUA 182", "KAMPUNG PAHU PINAWANTAN 14283", "KAMPUNG MERIDI 1", "TAMAN FASA 2", "KAMPUNG LOHAN SKIM 2",
+             "LOT 1234", "JALAN 1234", "BATU 12"]
+    res, store = go(ok(*[entry("RANAU", n, block(T(1), T(7))) for n in names]))
+    got = store.objs[karan.OUT_KEY]["notices"][0]["places"].split(", ")
+    assert got == ["KAMPUNG TIMBUA", "KAMPUNG PAHU PINAWANTAN", "KAMPUNG MERIDI 1", "TAMAN FASA 2", "KAMPUNG LOHAN SKIM 2",
+                   "LOT 1234", "JALAN 1234", "BATU 12"], got
+    assert res["counts"]["cleaned_places"] == 2
+    # Once cut, the same village from two lines is listed once.
+    _, store = go(ok(entry("RANAU", "KAMPUNG TIMBUA 182", block(T(1), T(7))), entry("RANAU", "KAMPUNG TIMBUA", block(T(1), T(7)))))
+    assert store.objs[karan.OUT_KEY]["notices"][0]["places"] == "KAMPUNG TIMBUA"
 
 
 def test_a_very_long_list_is_cut_at_a_place():

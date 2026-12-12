@@ -154,6 +154,22 @@ def _recorded(block: dict) -> int | None:
     return None
 
 
+# A village with a numbered part is announced as "Kampung Timbua 1 & 2". Text recognition reads the "&" (and a comma) as
+# a digit, so it arrives as "Kampung Timbua 182" or "... 14283". A run of three or more digits after a name is not a real
+# number there (except after the words below, where one is), so the run is cut off and the village name is kept.
+_NUMBERED_WORDS = {"LOT", "NO", "NOMBOR", "PT", "BLOK", "KM", "PETI", "JALAN", "LORONG", "BATU", "FASA", "PHASE"}
+
+
+def _tidy_place(name: str) -> tuple[str, bool]:
+    m = re.fullmatch(r"(.*[A-Za-z])\s+\d{3,}", name)
+    if not m:
+        return name, False
+    rest = m.group(1)
+    if rest.split()[-1].upper().rstrip(".") in _NUMBERED_WORDS:
+        return name, False
+    return rest, True
+
+
 def _good_place(name: str) -> bool:
     """Text recognition now and then makes a place of a number or a stray letter: those are left out."""
     return len(re.findall(r"[A-Za-z]", name)) >= 3
@@ -162,7 +178,7 @@ def _good_place(name: str) -> bool:
 def build(entries: list, now: datetime) -> tuple[list, dict, int | None]:
     """The notices worth listing at `now` (oldest start first), counts for the status line, and the newest time karan
     recorded a post. Entries of one district with the same start and end are one notice with the places joined."""
-    counts = {"entries": 0, "notices": 0, "skipped": 0, "dropped_places": 0, "duplicates": 0}
+    counts = {"entries": 0, "notices": 0, "skipped": 0, "dropped_places": 0, "duplicates": 0, "cleaned_places": 0}
     groups: dict[tuple, dict] = {}
     newest = None
     for entry in entries:
@@ -194,6 +210,9 @@ def build(entries: list, now: datetime) -> tuple[list, dict, int | None]:
             if last < now - KEEP_AFTER_END:
                 continue                                # long finished: not listed, and not counted as a problem
             g = groups.setdefault((district, start, end), {"places": [], "x": Counter(), "fb": Counter(), "rec": rec})
+            place, was_cut = _tidy_place(place)
+            if was_cut:
+                counts["cleaned_places"] += 1
             if place.upper() in NO_AREAS or not _good_place(place):
                 counts["dropped_places"] += 1
             elif place not in g["places"]:

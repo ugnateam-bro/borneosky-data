@@ -247,6 +247,21 @@ def test_nothing_changed_costs_two_empty_answers_and_refreshes_only_the_check_ti
     assert len(out["notices"]) == 2
 
 
+def test_a_file_without_the_newest_notice_field_is_read_in_full_once():
+    _, store = go(first_run_session())
+    old = store.objs[sesb.OUT_KEY]
+    del old["newest_source_notice_utc"]
+    later = datetime(2026, 9, 25, 16, 23, tzinfo=timezone.utc)
+    session = first_run_session()
+    _, store = go(session, store, now=later)
+    assert [c[1] for c in session.calls] == [{}, {}], "asked again without validators, so SESB sends the files"
+    assert store.objs[sesb.OUT_KEY]["newest_source_notice_utc"], "the field is there now"
+    # The next check is the cheap one again.
+    session = Session({PLANNED: Resp(304), SHORT: Resp(304)})
+    res, _ = go(session, store, now=later.replace(hour=17))
+    assert res["result"] == "unchanged"
+
+
 def test_an_unchanged_check_still_lets_old_notices_go():
     old = row(area="Old", start="2026-09-25T09:00:00", end="2026-09-25T17:00:00")
     _, store = go(first_run_session(planned=[row(), old]), now=datetime(2026, 9, 25, 10, 0, tzinfo=timezone.utc))

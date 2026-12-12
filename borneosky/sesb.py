@@ -287,7 +287,10 @@ def run(put_json, get_json, session, now: datetime | None = None, force: bool = 
     now = now or datetime.now(timezone.utc)
     prev = get_json(OUT_KEY)
     prev_ok = isinstance(prev, dict) and prev.get("schema") == SCHEMA and isinstance(prev.get("notices"), list)
-    saved = {} if force or not prev_ok else (prev.get("validators") or {})
+    # A file written before it carried newest_source_notice_utc is read again in full, once, so the site learns now
+    # (and not at SESB's next daily rebuild) when SESB last added a notice.
+    old_shape = prev_ok and "newest_source_notice_utc" not in prev
+    saved = {} if force or old_shape or not prev_ok else (prev.get("validators") or {})
 
     answers = {key: fetch(session, name, saved.get(key) or {}) for key, name in FILES}
 

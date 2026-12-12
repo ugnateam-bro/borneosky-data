@@ -56,6 +56,7 @@ def main() -> None:
     status.detail(notices=res["notices"], newest_post=out.get("newest_published_utc"))
     print(f"  updated: {res['notices']} notices listed from {counts.get('entries', 0)} entries "
           f"({counts.get('skipped', 0)} unreadable, {counts.get('dropped_places', 0)} garbled place names left out, "
+          f"{counts.get('cleaned_places', 0)} misread numbers cut off, "
           f"{counts.get('duplicates', 0)} repeats of the same announcement joined)")
     print(f"  newest SESB post karan has recorded: {out.get('newest_published_utc') or 'unknown'}")
     if res["source_stale"]:

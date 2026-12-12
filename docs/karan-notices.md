@@ -23,7 +23,9 @@ admins only, and we never scrape it). karan.sabah.io already does the reading, f
   recorded the first post), plus `credit` (karan.sabah.io, CC BY-SA 4.0) and `newest_published_utc` (the newest post karan
   has recorded: the nearest thing to "its files last changed").
 - The same announcement read from both Facebook and X a minute apart is one notice. Place names that are only digits or
-  stray letters (text recognition mistakes) are left out and counted.
+  stray letters (text recognition mistakes) are left out and counted. A village followed by a run of three or more digits
+  ("Kampung Timbua 182" is really "1 & 2", the & read as an 8) loses the digits and keeps the village; numbers after
+  LOT, NO, BLOK, JALAN and the like stay (`_tidy_place`, counted as `cleaned_places`).
 - Kept: current, coming, or ended in the last 48 hours; a start more than 14 days back or 21 days ahead is a misreading.
 - **The site merges the two sources** (`mergeSabah` in `src/lib/notices.ts`): SESB's portal list, then these notices on a
   third tab, "SESB's posts". The same work is counted once if the portal ever lists it again (same district, start within
@@ -65,7 +67,7 @@ passes through our servers: karan's feed has ids and text of places only.
 
 ## Known limits
 
-- Text recognition makes mistakes: place names with a stray number ("Kampung Merungin 182"), dropped places, a missed post.
+- Text recognition makes mistakes: a village number replaced by a few stray digits (cut off as above), dropped places, a missed post.
   Every notice links to SESB's own post so the picture can be checked; the page says so.
 - A Paitan notice for 12 Dec seen on SESB's X account was not in the feed on 12 Dec (one spot check of two; the other, Beaufort
   14 Dec, matched exactly). Absence is never proof of no outage.
