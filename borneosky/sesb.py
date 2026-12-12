@@ -249,6 +249,19 @@ def build(tables: dict, now: datetime) -> tuple[list, dict]:
     return notices, counts
 
 
+def newest_in_source(tables: dict) -> str | None:
+    """When SESB last added a notice to either file (the newest CreatedDate of any row, however old the notice is).
+    Unlike `newest_published_utc` this is not limited to the listed window, so it shows when SESB's list has stopped
+    growing even while its file is rebuilt every day (it did, from early November 2026)."""
+    stamps = []
+    for rows in tables.values():
+        for row in rows:
+            created = _stamp(row.get("CreatedDate"), timezone.utc) if isinstance(row, dict) else None
+            if created:
+                stamps.append(created)
+    return _iso(max(stamps)) if stamps else None
+
+
 def source_changed(validators: dict) -> datetime | None:
     """When SESB's files last changed: the newest Last-Modified of the two."""
     stamps = []
@@ -309,6 +322,7 @@ def run(put_json, get_json, session, now: datetime | None = None, force: bool = 
         "checked_utc": _iso(now),
         "source_changed_utc": _iso(source_changed(validators)) if source_changed(validators) else None,
         "newest_published_utc": max(published) if published else None,
+        "newest_source_notice_utc": newest_in_source(tables),
         "counts": counts,
         "validators": validators,
         "notices": notices,

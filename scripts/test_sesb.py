@@ -227,7 +227,9 @@ def test_first_run_downloads_everything_and_saves_what_it_needs_to_ask_politely_
     assert out["source_changed_utc"] == "2026-09-24T16:00:06Z" and out["newest_published_utc"] == "2026-09-23T16:00:04Z"
     assert out["validators"] == {"planned": {"etag": ETAG_P, "last_modified": LM}, "short_notice": {"etag": ETAG_S, "last_modified": LM}}
     assert set(out) == {"schema", "provider", "name", "source_url", "generated_utc", "checked_utc", "source_changed_utc",
-                        "newest_published_utc", "counts", "validators", "notices"}
+                        "newest_published_utc", "newest_source_notice_utc", "counts", "validators", "notices"}
+    # The newest row SESB ever added, whatever its notice's date: it shows when SESB's list stopped growing.
+    assert out["newest_source_notice_utc"] == "2026-09-23T16:00:04Z"
     assert res["source_stale"] is False
 
 
@@ -350,6 +352,18 @@ def test_silence_at_sesb_is_reported():
     session.answers = {PLANNED: ok(table(row()), ETAG_P, "Mon, 21 Sep 2026 16:00:06 GMT"), SHORT: ok(table(row()), ETAG_S, "Mon, 21 Sep 2026 16:00:06 GMT")}
     res, _ = go(session)
     assert res["source_stale"] is True
+
+
+def test_the_newest_row_is_found_even_when_no_notice_is_listed():
+    old = row(created="2026-11-02T16:00:03.663", start="2026-11-05T09:00:00", end="2026-11-05T17:00:00")
+    res, store = go(first_run_session(planned=[old], short=[row(area="Beaufort", created="2026-10-01T16:00:00", start="2026-10-02T09:00:00", end="2026-10-02T17:00:00")]),
+                    now=datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc))
+    out = store.objs[sesb.OUT_KEY]
+    assert out["notices"] == [] and out["newest_published_utc"] is None
+    assert out["newest_source_notice_utc"] == "2026-11-02T16:00:03Z"
+    # An unchanged check keeps it.
+    res2, store2 = go(Session({PLANNED: Resp(304), SHORT: Resp(304)}), store=store, now=datetime(2026, 12, 12, 3, 0, tzinfo=timezone.utc))
+    assert store2.objs[sesb.OUT_KEY]["newest_source_notice_utc"] == "2026-11-02T16:00:03Z"
 
 
 def test_the_switch():

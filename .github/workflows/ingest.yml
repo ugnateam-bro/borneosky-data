@@ -29,6 +29,9 @@ env:
   # Sabah outage notices (SESB's own outage portal) stay off until this repository variable is "on"
   # (Settings > Secrets and variables > Actions > Variables). Set it to anything else to stop them at once.
   SESB_NOTICES: ${{ vars.SESB_NOTICES }}
+  # SESB's own posts on Facebook and X, read through karan.sabah.io (a free open-data service by Kinabalu Coders), stay off
+  # until this repository variable is "on". Set it to anything else to stop them at once. See docs/karan-notices.md.
+  KARAN_NOTICES: ${{ vars.KARAN_NOTICES }}
 
 jobs:
   ingest:
@@ -71,6 +74,10 @@ jobs:
       - id: sesb
         continue-on-error: true
         run: python scripts/ingest_sesb.py
+
+      - id: karan
+        continue-on-error: true
+        run: python scripts/ingest_karan.py
 
       # Sarawak Energy's notices are read from its posts on X, which costs credits, so this step is off until the
       # repository variable SARAWAK_NOTICES is "on" (set anything else to stop it at once). The Bearer Token is a secret
@@ -115,7 +122,7 @@ jobs:
           fi
 
       - name: Fail the run if any source failed
-        if: steps.firms.outcome == 'failure' || steps.met.outcome == 'failure' || steps.cams.outcome == 'failure' || steps.flights.outcome == 'failure' || steps.sesb.outcome == 'failure' || steps.sarawak.outcome == 'failure' || steps.places.outcome == 'failure' || steps.warnings.outcome == 'failure'
+        if: steps.firms.outcome == 'failure' || steps.met.outcome == 'failure' || steps.cams.outcome == 'failure' || steps.flights.outcome == 'failure' || steps.sesb.outcome == 'failure' || steps.karan.outcome == 'failure' || steps.sarawak.outcome == 'failure' || steps.places.outcome == 'failure' || steps.warnings.outcome == 'failure'
         run: |
-          echo "firms=${{ steps.firms.outcome }} met=${{ steps.met.outcome }} cams=${{ steps.cams.outcome }} flights=${{ steps.flights.outcome }} sesb=${{ steps.sesb.outcome }} sarawak=${{ steps.sarawak.outcome }} places=${{ steps.places.outcome }} warnings=${{ steps.warnings.outcome }}"
+          echo "firms=${{ steps.firms.outcome }} met=${{ steps.met.outcome }} cams=${{ steps.cams.outcome }} flights=${{ steps.flights.outcome }} sesb=${{ steps.sesb.outcome }} karan=${{ steps.karan.outcome }} sarawak=${{ steps.sarawak.outcome }} places=${{ steps.places.outcome }} warnings=${{ steps.warnings.outcome }}"
           exit 1
