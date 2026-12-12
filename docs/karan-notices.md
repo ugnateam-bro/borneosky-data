@@ -1,4 +1,4 @@
-# Sabah outage notices from SESB's posts, read through karan.sabah.io (built 12 Dec 2026, switched off)
+# Sabah outage notices from SESB's posts, read through karan.sabah.io (built and switched on 12 Dec 2026)
 
 SESB's own outage portal (see `sesb-notices.md`) stopped getting new notices in early November 2026: the newest
 notice in its files was created on 2 Nov, although the files are still rebuilt every day. SESB itself kept announcing
